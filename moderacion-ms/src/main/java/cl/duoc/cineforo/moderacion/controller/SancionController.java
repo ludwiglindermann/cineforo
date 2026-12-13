@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
  * GET    /api/sanciones/{id}      obtiene una sancion
  * POST   /api/sanciones           banea un tema o comentario     (MODERADOR o ADMINISTRADOR)
  * PUT    /api/sanciones/{id}      corrige el motivo              (MODERADOR o ADMINISTRADOR)
- * DELETE /api/sanciones/{id}      revoca la sancion y restaura   (MODERADOR o ADMINISTRADOR)
+ * DELETE /api/sanciones/{id}      revoca la sancion (queda en el historial) y restaura el contenido (MODERADOR o ADMINISTRADOR)
  */
 @RestController
 @RequestMapping("/api/sanciones")

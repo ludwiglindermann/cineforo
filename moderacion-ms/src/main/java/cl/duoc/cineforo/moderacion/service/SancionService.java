@@ -82,15 +82,18 @@ public class SancionService {
         return SancionResponse.desde(sancionRepository.save(sancion));
     }
 
-    /** Revoca la sancion: restaura el contenido en el foro y elimina el registro. */
+    /** Revoca la sancion: restaura el contenido en el foro y la deja en el historial como revocada. */
     @Transactional
     public void revocar(Long id, Long actorId) {
         UsuarioRemoto moderador = permisoService.exigirModerador(actorId);
         Sancion sancion = buscar(id);
-        if (Boolean.TRUE.equals(sancion.getVigente())) {
-            estrategia(sancion.getTipoContenido()).restaurar(sancion.getContenidoId(), moderador.id());
+        if (!Boolean.TRUE.equals(sancion.getVigente())) {
+            throw new ConflictoException("La sancion con ID " + id + " ya fue revocada");
         }
-        sancionRepository.delete(sancion);
+        estrategia(sancion.getTipoContenido()).restaurar(sancion.getContenidoId(), moderador.id());
+        // La sancion no se borra: queda en el historial como revocada (VIGENTE = 0)
+        sancion.setVigente(false);
+        sancionRepository.save(sancion);
         log.info("Sancion {} revocada por {}", id, moderador.nombreUsuario());
     }
 

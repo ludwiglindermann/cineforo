@@ -12,4 +12,7 @@ public interface ComentarioRepository extends JpaRepository<Comentario, Long> {
     List<Comentario> findByTema_IdAndEstadoOrderByFechaCreacionAsc(Long temaId, EstadoContenido estado);
 
     long countByTema_IdAndEstado(Long temaId, EstadoContenido estado);
+
+    /** Comentarios por estado (la moderacion lista los BANEADOS). */
+    List<Comentario> findByEstadoOrderByFechaCreacionDesc(EstadoContenido estado);
 }

@@ -50,6 +50,7 @@ import { camposIguales, passwordSegura } from '../validadores/validadores';
                 <div class="alert alert-success"><i class="bi bi-check-circle me-1"></i>{{ exito() }}</div>
                 <a routerLink="/login" class="btn btn-cf w-100">Ir a iniciar sesión</a>
               } @else {
+                @if (error()) { <div class="alert alert-danger py-2" role="alert">{{ error() }}</div> }
                 <form [formGroup]="formPassword" (ngSubmit)="cambiar()" novalidate>
                   <div class="mb-3">
                     <label for="nueva" class="form-label">Nueva contraseña</label>
@@ -65,7 +66,7 @@ import { camposIguales, passwordSegura } from '../validadores/validadores';
                   @if (formPassword.hasError('noCoinciden') && formPassword.controls.confirmar.touched) {
                     <div class="invalid-feedback d-block">Las contraseñas no coinciden.</div>
                   }
-                  <button type="submit" class="btn btn-cf w-100 mt-4">Guardar nueva contraseña</button>
+                  <button type="submit" class="btn btn-cf w-100 mt-4" [disabled]="enviando()">@if (enviando()) { <span class="spinner-border spinner-border-sm me-1"></span> }Guardar nueva contraseña</button>
                 </form>
               }
             }
@@ -83,6 +84,8 @@ export class Recuperar {
   readonly email = signal('');
   readonly codigo = signal('');
   readonly exito = signal('');
+  readonly error = signal('');
+  readonly enviando = signal(false);
 
   readonly formEmail = this.fb.group({
     email: ['', [Validators.required, Validators.email,
@@ -122,9 +125,13 @@ export class Recuperar {
 
   async cambiar(): Promise<void> {
     this.formPassword.markAllAsTouched();
-    if (this.formPassword.invalid) {
+    if (this.formPassword.invalid || this.enviando()) {
       return;
     }
-    this.exito.set((await this.foro.restablecerPassword(this.email(), this.formPassword.controls.nueva.value)).mensaje);
+    this.enviando.set(true);
+    const r = await this.foro.restablecerPassword(this.email(), this.formPassword.controls.nueva.value);
+    this.enviando.set(false);
+    this.error.set(r.ok ? '' : r.mensaje);
+    this.exito.set(r.ok ? r.mensaje : '');
   }
 }
