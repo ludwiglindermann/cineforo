@@ -1,15 +1,16 @@
 # CineForo v3 — Foro de cine y series
 
 Proyecto de Desarrollo Fullstack III (Duoc UC).
+Repositorio Git: https://github.com/ludwiglindermann/cineforo (tag `v3.0.0`)
 - Sumativa 2: **FrontEnd en Angular + 3 microservicios Spring Boot creados con arquetipo propio + Oracle Cloud + Docker**.
-- **Sumativa 3 (v3.0.0): pruebas unitarias del FrontEnd con Karma + Jasmine (147 pruebas, cobertura sobre 95 %)
+- **Sumativa 3 (v3.0.0): pruebas unitarias del FrontEnd con Karma + Jasmine (148 pruebas, cobertura 99,8 % en Karma y 99,3 % en SonarQube, Quality Gate aprobado con A en todo)
   y análisis con SonarQube**, además de las mejoras pedidas en la retroalimentación (ver más abajo).
 
 ## Novedades de la versión 3.0.0
 
 | Retroalimentación / requisito | Qué se hizo |
 |---|---|
-| Pruebas automatizadas | 147 pruebas unitarias Karma + Jasmine en `cineforo-web` con cobertura Istanbul (umbral mínimo 80 %) y análisis en SonarQube (`sonar-project.properties`) |
+| Pruebas automatizadas | 148 pruebas unitarias Karma + Jasmine en `cineforo-web` con cobertura Istanbul (umbral mínimo 80 %) y análisis en SonarQube (`sonar-project.properties`) |
 | Editar temas y comentarios desde Angular | Página `/tema/:id/editar` y edición en línea de comentarios (autor, moderador o administrador) |
 | Editar categorías y gestionar usuarios | Edición en línea de categorías; eliminación de usuarios con confirmación (además de rol y estado) |
 | No guardar contraseñas en el navegador | El FrontEnd ya **no** guarda usuarios ni contraseñas en `localStorage`; las claves solo viajan a usuarios-ms (BCrypt) |
