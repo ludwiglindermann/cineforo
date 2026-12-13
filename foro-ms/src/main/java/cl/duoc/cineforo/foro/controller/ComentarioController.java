@@ -49,6 +49,13 @@ public class ComentarioController {
         return ResponseEntity.created(URI.create("/api/comentarios/" + creado.id())).body(creado);
     }
 
+    /** GET /api/comentarios/baneados  (MODERADOR o ADMINISTRADOR, header X-Usuario-Id) */
+    @GetMapping("/comentarios/baneados")
+    public List<ComentarioResponse> listarBaneados(
+            @RequestHeader(value = CategoriaController.HEADER_ACTOR, required = false) Long actorId) {
+        return comentarioService.listarBaneados(actorId);
+    }
+
     @GetMapping("/comentarios/{id}")
     public ComentarioResponse obtener(@PathVariable Long id) {
         return comentarioService.obtener(id);

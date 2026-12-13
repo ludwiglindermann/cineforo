@@ -45,6 +45,13 @@ public class TemaController {
         return temaService.buscar(categoriaId, autorId, texto);
     }
 
+    /** GET /api/temas/baneados  (MODERADOR o ADMINISTRADOR, header X-Usuario-Id) */
+    @GetMapping("/baneados")
+    public List<TemaResponse> listarBaneados(
+            @RequestHeader(value = CategoriaController.HEADER_ACTOR, required = false) Long actorId) {
+        return temaService.listarBaneados(actorId);
+    }
+
     @GetMapping("/{id}")
     public TemaDetalleResponse obtener(@PathVariable Long id) {
         return temaService.obtener(id);

@@ -48,7 +48,7 @@ import { camposIguales, noDebeExistir, passwordSegura, sinSoloEspacios } from '.
                             [class.is-invalid]="formPerfil.controls.bio.invalid && formPerfil.controls.bio.touched"></textarea>
                   <app-campo-error [control]="formPerfil.controls.bio" etiqueta="La descripción" />
                 </div>
-                <button class="btn btn-cf" type="submit">Guardar cambios</button>
+                <button class="btn btn-cf" type="submit" [disabled]="enviando()">Guardar cambios</button>
               </form>
             </section>
           </div>
@@ -80,7 +80,7 @@ import { camposIguales, noDebeExistir, passwordSegura, sinSoloEspacios } from '.
                     <div class="invalid-feedback d-block">Las contraseñas no coinciden.</div>
                   }
                 </div>
-                <button class="btn btn-cf" type="submit">Actualizar contraseña</button>
+                <button class="btn btn-cf" type="submit" [disabled]="enviando()">Actualizar contraseña</button>
               </form>
             </section>
           </div>
@@ -106,6 +106,7 @@ export class Perfil {
   readonly okPerfil = signal(false);
   readonly msgPass = signal('');
   readonly okPass = signal(false);
+  readonly enviando = signal(false);
 
   private readonly yo = this.foro.sesion.usuario()!;
 
@@ -124,20 +125,24 @@ export class Perfil {
 
   async guardarPerfil(): Promise<void> {
     this.formPerfil.markAllAsTouched();
-    if (this.formPerfil.invalid) {
+    if (this.formPerfil.invalid || this.enviando()) {
       return;
     }
+    this.enviando.set(true);
     const r = await this.foro.actualizarPerfil(this.formPerfil.getRawValue());
+    this.enviando.set(false);
     this.okPerfil.set(r.ok);
     this.msgPerfil.set(r.mensaje);
   }
 
   async cambiarPassword(): Promise<void> {
     this.formPass.markAllAsTouched();
-    if (this.formPass.invalid) {
+    if (this.formPass.invalid || this.enviando()) {
       return;
     }
+    this.enviando.set(true);
     const r = await this.foro.cambiarPassword(this.formPass.controls.actual.value, this.formPass.controls.nueva.value);
+    this.enviando.set(false);
     this.okPass.set(r.ok);
     this.msgPass.set(r.mensaje);
     if (r.ok) {

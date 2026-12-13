@@ -29,4 +29,7 @@ public interface TemaRepository extends JpaRepository<Tema, Long> {
                       @Param("texto") String texto);
 
     boolean existsByCategoria_Id(Long categoriaId);
+
+    /** Temas por estado (la moderacion lista los BANEADOS). */
+    List<Tema> findByEstadoOrderByFechaCreacionDesc(EstadoContenido estado);
 }

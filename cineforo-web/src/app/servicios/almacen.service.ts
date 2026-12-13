@@ -1,93 +1,77 @@
-import { Injectable, signal, WritableSignal } from '@angular/core';
-import { Categoria, Comentario, Sancion, Tema, Usuario } from '../modelos/modelos';
-import {
-  CATEGORIAS_INICIALES, COMENTARIOS_INICIALES, SANCIONES_INICIALES, TEMAS_INICIALES, USUARIOS_INICIALES,
-} from '../datos/datos-iniciales';
+import { Injectable, signal } from '@angular/core';
+import { Categoria, Comentario, PerfilExtra, Sancion, Tema, Usuario } from '../modelos/modelos';
 
-const CLAVE_STORAGE = 'cineforo-datos-v1';
+const CLAVE_PREFERENCIAS = 'cineforo-preferencias-v2';
+/** Clave de la version 2 (guardaba usuarios con contrasena en el navegador): se borra al iniciar. */
+const CLAVE_ANTIGUA = 'cineforo-datos-v1';
 
-interface Datos {
-  usuarios: Usuario[];
-  categorias: Categoria[];
-  temas: Tema[];
-  comentarios: Comentario[];
-  sanciones: Sancion[];
+interface Preferencias {
+  /** Datos extra del perfil por ID de usuario (bio, genero favorito, fecha de nacimiento) */
+  perfiles: Record<number, PerfilExtra>;
+  /** IDs de los temas marcados como spoiler (foro-ms no guarda esa marca) */
+  spoilers: number[];
 }
 
 /**
  * Almacen de datos del FrontEnd.
  * PATRON SINGLETON: Angular crea una unica instancia (providedIn: 'root') compartida por toda la app.
- * La informacion vive en arreglos (listas) dentro de signals de Angular y se respalda en
- * localStorage para que no se pierda al recargar la pagina.
+ *
+ * - Los datos del foro viven en arreglos (listas) dentro de signals de Angular, SOLO en memoria:
+ *   son una copia de lo que respondieron los microservicios y se recargan desde Oracle.
+ * - En localStorage solo se guardan preferencias no sensibles (perfil extra y marcas de spoiler).
+ *   Nunca se guardan contrasenas ni datos del foro en el navegador.
  */
 @Injectable({ providedIn: 'root' })
 export class AlmacenService {
 
-  readonly usuarios: WritableSignal<Usuario[]>;
-  readonly categorias: WritableSignal<Categoria[]>;
-  readonly temas: WritableSignal<Tema[]>;
-  readonly comentarios: WritableSignal<Comentario[]>;
-  readonly sanciones: WritableSignal<Sancion[]>;
+  readonly usuarios = signal<Usuario[]>([]);
+  readonly categorias = signal<Categoria[]>([]);
+  readonly temas = signal<Tema[]>([]);
+  readonly comentarios = signal<Comentario[]>([]);
+  readonly sanciones = signal<Sancion[]>([]);
+  readonly temasBaneados = signal<Tema[]>([]);
+  readonly comentariosBaneados = signal<Comentario[]>([]);
 
-  constructor() {
-    const d = this.cargar();
-    this.usuarios = signal(d.usuarios);
-    this.categorias = signal(d.categorias);
-    this.temas = signal(d.temas);
-    this.comentarios = signal(d.comentarios);
-    this.sanciones = signal(d.sanciones);
+  private preferencias: Preferencias = this.leerPreferencias();
+
+  perfilDe(usuarioId: number): PerfilExtra {
+    return this.preferencias.perfiles[usuarioId] ?? {};
   }
 
-  /** Siguiente ID disponible en una lista. */
-  siguienteId(lista: { id: number }[]): number {
-    return lista.reduce((max, x) => Math.max(max, x.id), 0) + 1;
+  guardarPerfil(usuarioId: number, perfil: PerfilExtra): void {
+    this.preferencias.perfiles[usuarioId] = { ...this.perfilDe(usuarioId), ...perfil };
+    this.escribirPreferencias();
   }
 
-  guardar(): void {
-    const datos: Datos = {
-      usuarios: this.usuarios(),
-      categorias: this.categorias(),
-      temas: this.temas(),
-      comentarios: this.comentarios(),
-      sanciones: this.sanciones(),
-    };
+  esSpoiler(temaId: number): boolean {
+    return this.preferencias.spoilers.includes(temaId);
+  }
+
+  marcarSpoiler(temaId: number, spoiler: boolean): void {
+    const resto = this.preferencias.spoilers.filter(id => id !== temaId);
+    this.preferencias.spoilers = spoiler ? [...resto, temaId] : resto;
+    this.escribirPreferencias();
+  }
+
+  private leerPreferencias(): Preferencias {
     try {
-      localStorage.setItem(CLAVE_STORAGE, JSON.stringify(datos));
-    } catch {
-      // Sin localStorage (modo privado): los datos quedan solo en memoria
-    }
-  }
-
-  restablecer(): void {
-    const d = this.datosIniciales();
-    this.usuarios.set(d.usuarios);
-    this.categorias.set(d.categorias);
-    this.temas.set(d.temas);
-    this.comentarios.set(d.comentarios);
-    this.sanciones.set(d.sanciones);
-    this.guardar();
-  }
-
-  private cargar(): Datos {
-    try {
-      const texto = localStorage.getItem(CLAVE_STORAGE);
+      localStorage.removeItem(CLAVE_ANTIGUA);   // limpia los datos que dejo la version anterior
+      const texto = localStorage.getItem(CLAVE_PREFERENCIAS);
       if (texto) {
-        return JSON.parse(texto) as Datos;
+        const p = JSON.parse(texto) as Partial<Preferencias>;
+        return { perfiles: p.perfiles ?? {}, spoilers: p.spoilers ?? [] };
       }
     } catch {
-      // datos corruptos o sin acceso: se usan los iniciales
+      // sin acceso o datos corruptos: se parte sin preferencias
     }
-    return this.datosIniciales();
+    return { perfiles: {}, spoilers: [] };
   }
 
-  private datosIniciales(): Datos {
-    // copias para no modificar las constantes originales
-    return structuredClone({
-      usuarios: USUARIOS_INICIALES,
-      categorias: CATEGORIAS_INICIALES,
-      temas: TEMAS_INICIALES,
-      comentarios: COMENTARIOS_INICIALES,
-      sanciones: SANCIONES_INICIALES,
-    });
+  private escribirPreferencias(): void {
+    try {
+      localStorage.setItem(CLAVE_PREFERENCIAS, JSON.stringify(this.preferencias));
+    } catch {
+      // sin localStorage (modo privado): las preferencias duran mientras la pagina este abierta
+    }
   }
 }

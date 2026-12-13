@@ -8,10 +8,17 @@ export interface Usuario {
   id: number;
   nombreUsuario: string;
   email: string;
-  password: string;          // solo para la demo del FrontEnd (el BackEnd usa BCrypt)
   rol: NombreRol;
   activo: boolean;
   fechaRegistro: string;
+  // Datos extra del perfil (no sensibles). El BackEnd no los guarda: viven en el navegador.
+  fechaNacimiento?: string;
+  bio?: string;
+  generoFavorito?: string;
+}
+
+/** Datos del perfil que solo maneja el FrontEnd (nunca contrasenas). */
+export interface PerfilExtra {
   fechaNacimiento?: string;
   bio?: string;
   generoFavorito?: string;

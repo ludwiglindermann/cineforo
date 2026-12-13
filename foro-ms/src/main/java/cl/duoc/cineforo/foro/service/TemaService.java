@@ -92,6 +92,15 @@ public class TemaService {
         log.info("Tema eliminado: ID {} por {} ({})", id, actor.nombreUsuario(), actor.nombreRol());
     }
 
+    /** Temas baneados, para el panel de moderacion. Solo MODERADOR o ADMINISTRADOR. */
+    @Transactional(readOnly = true)
+    public List<TemaResponse> listarBaneados(Long actorId) {
+        permisoService.exigirModerador(actorId);
+        return temaRepository.findByEstadoOrderByFechaCreacionDesc(EstadoContenido.BANEADO).stream()
+                .map(t -> TemaResponse.desde(t, 0))
+                .toList();
+    }
+
     /** Cambia el estado (ACTIVO/BANEADO). Solo MODERADOR o ADMINISTRADOR; lo usa moderacion-ms. */
     @Transactional
     public TemaResponse cambiarEstado(Long id, EstadoContenido estado, Long actorId) {

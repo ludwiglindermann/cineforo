@@ -37,6 +37,14 @@ public class ComentarioService {
                 .stream().map(ComentarioResponse::desde).toList();
     }
 
+    /** Comentarios baneados, para el panel de moderacion. Solo MODERADOR o ADMINISTRADOR. */
+    @Transactional(readOnly = true)
+    public List<ComentarioResponse> listarBaneados(Long actorId) {
+        permisoService.exigirModerador(actorId);
+        return comentarioRepository.findByEstadoOrderByFechaCreacionDesc(EstadoContenido.BANEADO)
+                .stream().map(ComentarioResponse::desde).toList();
+    }
+
     @Transactional(readOnly = true)
     public ComentarioResponse obtener(Long id) {
         return ComentarioResponse.desde(buscarActivo(id));
