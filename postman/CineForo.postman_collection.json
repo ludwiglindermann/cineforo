@@ -1354,6 +1354,50 @@
           ]
         },
         {
+          "name": "GET - La sancion revocada queda en el historial",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{moderacionUrl}}/sanciones/{{nuevaSancionId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 (no se borra)', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Queda como revocada (vigente = false)', function () { pm.expect(pm.response.json().vigente).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "409 - Revocar una sancion ya revocada",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Usuario-Id",
+                "value": "{{moderadoraId}}"
+              }
+            ],
+            "url": "{{moderacionUrl}}/sanciones/{{nuevaSancionId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "GET - El tema 2 vuelve a ser visible (200)",
           "request": {
             "method": "GET",
@@ -1451,6 +1495,99 @@
               "mode": "raw",
               "raw": "{\n  \"tipoContenido\": \"TEMA\",\n  \"contenidoId\": 3,\n  \"motivo\": \"Sancion sin identificarse\"\n}"
             }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET - Temas baneados (moderadora)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Usuario-Id",
+                "value": "{{moderadoraId}}"
+              }
+            ],
+            "url": "{{foroUrl}}/temas/baneados"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Incluye el tema 10 baneado', function () { pm.expect(pm.response.json().map(t => t.id)).to.include(10); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET - Comentarios baneados (moderadora)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Usuario-Id",
+                "value": "{{moderadoraId}}"
+              }
+            ],
+            "url": "{{foroUrl}}/comentarios/baneados"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Todos estan BANEADOS', function () { pm.response.json().forEach(c => pm.expect(c.estado).to.eql('BANEADO')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 - Usuario intenta ver temas baneados",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Usuario-Id",
+                "value": "{{juanId}}"
+              }
+            ],
+            "url": "{{foroUrl}}/temas/baneados"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "401 - Comentarios baneados sin X-Usuario-Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{foroUrl}}/comentarios/baneados"
           },
           "event": [
             {

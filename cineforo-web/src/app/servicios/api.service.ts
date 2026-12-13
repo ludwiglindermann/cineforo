@@ -54,6 +54,9 @@ export class ApiService {
   crearUsuario(datos: { nombreUsuario: string; email: string; password: string }) {
     return this.llamar(this.http.post<UsuarioApi>('/api/usuarios', datos));
   }
+  eliminarUsuario(id: number) {
+    return this.llamar(this.http.delete<void>(`/api/usuarios/${id}`));
+  }
   actualizarUsuario(id: number, cambios: { email?: string; password?: string; rolId?: number; activo?: boolean }, actorId?: number) {
     // actorId solo se indica en la recuperacion de clave (no hay sesion iniciada)
     const headers = actorId !== undefined ? { 'X-Usuario-Id': String(actorId) } : undefined;
@@ -67,6 +70,9 @@ export class ApiService {
   crearCategoria(nombre: string, descripcion: string) {
     return this.llamar(this.http.post<CategoriaApi>('/api/categorias', { nombre, descripcion }));
   }
+  actualizarCategoria(id: number, nombre: string, descripcion: string) {
+    return this.llamar(this.http.put<CategoriaApi>(`/api/categorias/${id}`, { nombre, descripcion }));
+  }
   eliminarCategoria(id: number) {
     return this.llamar(this.http.delete<void>(`/api/categorias/${id}`));
   }
@@ -76,6 +82,12 @@ export class ApiService {
   publicarTema(titulo: string, contenido: string, categoriaId: number) {
     return this.llamar(this.http.post<TemaApi>('/api/temas', { titulo, contenido, categoriaId }));
   }
+  actualizarTema(id: number, titulo: string, contenido: string, categoriaId: number) {
+    return this.llamar(this.http.put<TemaApi>(`/api/temas/${id}`, { titulo, contenido, categoriaId }));
+  }
+  temasBaneados() {
+    return this.llamar(this.http.get<TemaApi[]>('/api/temas/baneados'));
+  }
   eliminarTema(id: number) {
     return this.llamar(this.http.delete<void>(`/api/temas/${id}`));
   }
@@ -84,6 +96,12 @@ export class ApiService {
   }
   comentar(temaId: number, contenido: string) {
     return this.llamar(this.http.post<ComentarioApi>(`/api/temas/${temaId}/comentarios`, { contenido }));
+  }
+  actualizarComentario(id: number, contenido: string) {
+    return this.llamar(this.http.put<ComentarioApi>(`/api/comentarios/${id}`, { contenido }));
+  }
+  comentariosBaneados() {
+    return this.llamar(this.http.get<ComentarioApi[]>('/api/comentarios/baneados'));
   }
   eliminarComentario(id: number) {
     return this.llamar(this.http.delete<void>(`/api/comentarios/${id}`));

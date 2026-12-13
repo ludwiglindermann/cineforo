@@ -78,7 +78,7 @@ import { camposIguales, edadMinima, noDebeExistir, passwordSegura } from '../val
                   </div>
                 </div>
                 <div class="col-12">
-                  <button type="submit" class="btn btn-cf w-100 py-2">Crear cuenta</button>
+                  <button type="submit" class="btn btn-cf w-100 py-2" [disabled]="enviando()">@if (enviando()) { <span class="spinner-border spinner-border-sm me-1"></span> }Crear cuenta</button>
                 </div>
               </div>
             </form>
@@ -94,6 +94,7 @@ export class Registro {
   private readonly router = inject(Router);
   readonly generos = GENEROS;
   readonly error = signal('');
+  readonly enviando = signal(false);
 
   readonly form = inject(FormBuilder).nonNullable.group({
     nombreUsuario: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(20),
@@ -111,15 +112,16 @@ export class Registro {
 
   async enviar(): Promise<void> {
     this.form.markAllAsTouched();
-    if (this.form.invalid) {
+    if (this.form.invalid || this.enviando()) {
       return;
     }
-    const v = this.form.getRawValue();
-    const r = await this.foro.registrar(v);
+    this.enviando.set(true);
+    const r = await this.foro.registrar(this.form.getRawValue());
+    this.enviando.set(false);
     if (!r.ok) {
       this.error.set(r.mensaje);
       return;
     }
-    this.router.navigate(['/']);
+    void this.router.navigate(['/']);
   }
 }

@@ -40,7 +40,7 @@ import { CampoError } from '../componentes/campo-error';
                 <app-campo-error [control]="form.controls.password" etiqueta="La contraseña" />
               </div>
               <div class="text-end mb-4"><a routerLink="/recuperar" class="small">¿Olvidaste tu contraseña?</a></div>
-              <button type="submit" class="btn btn-cf w-100 py-2">Ingresar</button>
+              <button type="submit" class="btn btn-cf w-100 py-2" [disabled]="enviando()">@if (enviando()) { <span class="spinner-border spinner-border-sm me-1"></span> }Ingresar</button>
             </form>
 
             <p class="text-center small text-suave mt-4 mb-0">¿No tienes cuenta? <a routerLink="/registro">Regístrate</a></p>
@@ -57,6 +57,8 @@ export class Login {
   private readonly ruta = inject(ActivatedRoute);
   readonly ver = signal(false);
   readonly error = signal('');
+  /** true mientras se espera a usuarios-ms (evita el doble envio) */
+  readonly enviando = signal(false);
 
   readonly form = inject(FormBuilder).nonNullable.group({
     usuario: ['', [Validators.required, Validators.maxLength(120)]],
@@ -65,14 +67,16 @@ export class Login {
 
   async enviar(): Promise<void> {
     this.form.markAllAsTouched();
-    if (this.form.invalid) {
+    if (this.form.invalid || this.enviando()) {
       return;
     }
+    this.enviando.set(true);
     const r = await this.foro.iniciarSesion(this.form.controls.usuario.value, this.form.controls.password.value);
+    this.enviando.set(false);
     if (!r.ok) {
       this.error.set(r.mensaje);
       return;
     }
-    this.router.navigateByUrl(this.ruta.snapshot.queryParamMap.get('volver') ?? '/');
+    void this.router.navigateByUrl(this.ruta.snapshot.queryParamMap.get('volver') ?? '/');
   }
 }

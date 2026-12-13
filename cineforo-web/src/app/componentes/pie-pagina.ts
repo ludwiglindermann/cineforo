@@ -1,5 +1,4 @@
 import { Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
 import { ForoFacade } from '../servicios/foro-facade.service';
 
 @Component({
@@ -14,26 +13,22 @@ import { ForoFacade } from '../servicios/foro-facade.service';
           </div>
           <div class="col-12 col-md-6 text-center text-md-end">
             @switch (foro.modo()) {
-              @case ('microservicios') {
+              @case ('conectado') {
                 <span class="badge rounded-pill text-bg-success" title="Los datos se leen y guardan en Oracle a través de usuarios-ms, foro-ms y moderacion-ms">
                   <i class="bi bi-hdd-network me-1"></i>Conectado a los microservicios
                 </span>
               }
-              @case ('local') {
-                <span class="badge rounded-pill text-bg-warning" title="Los microservicios no responden: los datos se guardan solo en este navegador">
-                  <i class="bi bi-wifi-off me-1"></i>Modo local (sin BackEnd)
+              @case ('sin-conexion') {
+                <span class="badge rounded-pill text-bg-danger" title="Los microservicios no responden">
+                  <i class="bi bi-wifi-off me-1"></i>Sin conexión con los microservicios
                 </span>
               }
               @default {
                 <span class="badge rounded-pill text-bg-secondary"><i class="bi bi-arrow-repeat me-1"></i>Conectando…</span>
               }
             }
-            <button class="btn btn-link btn-sm text-suave" type="button" (click)="restablecer()">
-              @if (foro.modo() === 'local') {
-                <i class="bi bi-arrow-counterclockwise me-1"></i>Reintentar conexión / restablecer datos
-              } @else {
-                <i class="bi bi-arrow-repeat me-1"></i>Recargar datos desde el servidor
-              }
+            <button class="btn btn-link btn-sm text-suave" type="button" (click)="foro.sincronizar()">
+              <i class="bi bi-arrow-repeat me-1"></i>Recargar datos desde el servidor
             </button>
           </div>
         </div>
@@ -43,10 +38,4 @@ import { ForoFacade } from '../servicios/foro-facade.service';
 })
 export class PiePagina {
   readonly foro = inject(ForoFacade);
-  private readonly router = inject(Router);
-
-  async restablecer(): Promise<void> {
-    await this.foro.restablecerDatos();
-    this.router.navigate(['/']);
-  }
 }

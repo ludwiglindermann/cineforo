@@ -80,6 +80,6 @@ export class BarraNavegacion {
 
   salir(): void {
     this.foro.cerrarSesion();
-    this.router.navigate(['/']);
+    void this.router.navigate(['/']);
   }
 }
