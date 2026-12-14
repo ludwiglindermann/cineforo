@@ -308,6 +308,19 @@ describe('ForoFacade (patron Facade sobre los 3 microservicios)', () => {
       expect(historial[0].vigente).toBeFalse();
     });
 
+    it('una recarga que estaba en curso no pisa una restauracion recien hecha', async () => {
+      await entrarComo(foro, 'ana_moderadora');
+      await foro.sincronizar();
+      await foro.banear('COMENTARIO', 1, 'Ofensivo');
+      const recarga = foro.sincronizar();                 // p. ej. al cambiar de pagina
+      expect((await foro.restaurar('COMENTARIO', 1)).ok).toBeTrue();
+      await recarga;
+      const sancion = foro.sanciones().find(x => x.tipoContenido === 'COMENTARIO' && x.contenidoId === 1);
+      expect(sancion?.vigente).toBeFalse();
+      expect(foro.comentariosDe(2).map(c => c.id)).toContain(1);
+      expect(foro.comentariosBaneados().some(c => c.id === 1)).toBeFalse();
+    });
+
     it('restaura un tema baneado', async () => {
       await entrarComo(foro, 'admin_cineforo');
       await foro.sincronizar();

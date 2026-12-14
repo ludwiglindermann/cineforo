@@ -37,6 +37,8 @@ export class ForoFacade {
   private readonly rolesId = new Map<NombreRol, number>([['USUARIO', 1], ['MODERADOR', 2], ['ADMINISTRADOR', 3]]);
   private sincronizando: Promise<void> | null = null;
   private ultimaSincronizacion = 0;
+  /** Cuenta los cambios confirmados por los microservicios (sirve para descartar recargas desactualizadas). */
+  private cambios = 0;
 
   constructor() {
     // La primera carga la inicia app.config.ts (provideAppInitializer), fuera del constructor.
@@ -134,11 +136,16 @@ export class ForoFacade {
   }
 
   private async cargarDesdeMicroservicios(): Promise<void> {
+    const cambiosAlEmpezar = this.cambios;
     try {
       const [roles, usuarios, categorias, temas, sanciones] = await Promise.all([
         this.api.roles(), this.api.usuarios(), this.api.categorias(), this.api.temas(), this.api.sanciones(),
       ]);
       const comentariosPorTema = await Promise.all(temas.map(t => this.api.comentarios(t.id)));
+      if (this.cambios !== cambiosAlEmpezar) {
+        // Mientras se leia, se confirmo un cambio (p. ej. restaurar): estos datos ya estan viejos, se lee de nuevo
+        return this.cargarDesdeMicroservicios();
+      }
       roles.forEach(r => this.rolesId.set(r.nombre, r.id));
       this.almacen.usuarios.set(usuarios.map(u => this.aUsuario(u)));
       this.almacen.categorias.set(categorias.map(c => this.aCategoria(c)));
@@ -485,7 +492,9 @@ export class ForoFacade {
     mensajeError: (e: ErrorApi) => string = e => e.message,
   ): Promise<Resultado<R>> {
     try {
-      const resultado = alResponder(await remota());
+      const respuesta = await remota();
+      this.cambios++;
+      const resultado = alResponder(respuesta);
       this.modo.set('conectado');
       return resultado;
     } catch (e) {
