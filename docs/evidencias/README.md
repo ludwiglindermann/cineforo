@@ -4,7 +4,7 @@ Capturas guardadas en esta carpeta (sin contraseñas, tokens ni datos del Wallet
 
 | Archivo | Qué muestra |
 |---|---|
-| `01-karma-pruebas.png` | Terminal con `npm run test:ci`: 148 pruebas exitosas y resumen de cobertura |
+| `01-karma-pruebas.png` | Terminal con `npm run test:ci`: 150 pruebas exitosas y resumen de cobertura |
 | `02-cobertura-istanbul.png` | Reporte `coverage/cineforo-web/index.html` con la cobertura por carpeta |
 | `03-sonarqube-resumen.png` | SonarQube (localhost:9000), proyecto `cineforo-web`: Quality Gate y Coverage |
 | `04-sonarqube-cobertura.png` | Pestaña *Measures > Coverage* de SonarQube |

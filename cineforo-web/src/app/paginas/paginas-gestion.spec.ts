@@ -48,6 +48,21 @@ describe('Paginas de gestion', () => {
       expect(f.componentInstance.mensaje()).toBe('Contenido restaurado.');
     });
 
+    it('no banea ni restaura dos veces por un doble clic', async () => {
+      const m = TestBed.createComponent(Moderacion).componentInstance;
+      m.motivo = 'Contenido duplicado';
+      const primero = m.banear('TEMA', 1);
+      expect(m.procesando()).toBeTrue();
+      await m.banear('TEMA', 1);
+      await primero;
+      const restaurar = m.restaurar('TEMA', 1);
+      await m.restaurar('TEMA', 1);
+      await restaurar;
+      expect(api.llamadas.filter(l => l === 'sancionar').length).toBe(1);
+      expect(api.llamadas.filter(l => l === 'revocarSancion').length).toBe(1);
+      expect(m.mensaje()).toBe('Contenido restaurado.');
+    });
+
     it('banea un comentario desde la tabla y conserva el motivo si falla', async () => {
       const f = TestBed.createComponent(Moderacion);
       f.componentInstance.pestana.set('comentarios');

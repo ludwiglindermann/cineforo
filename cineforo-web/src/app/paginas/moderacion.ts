@@ -40,7 +40,7 @@ import { TipoContenido } from '../modelos/modelos';
                     <td><a [routerLink]="['/tema', t.id]">{{ t.titulo }}</a></td>
                     <td class="d-none d-md-table-cell">{{ foro.nombreAutor(t.autorId) }}</td>
                     <td class="d-none d-lg-table-cell">{{ foro.categoria(t.categoriaId)?.nombre }}</td>
-                    <td class="text-end"><button class="btn btn-sm btn-outline-danger" type="button" (click)="banear('TEMA', t.id)"><i class="bi bi-slash-circle me-1"></i>Banear</button></td>
+                    <td class="text-end"><button class="btn btn-sm btn-outline-danger" type="button" [disabled]="procesando()" (click)="banear('TEMA', t.id)"><i class="bi bi-slash-circle me-1"></i>Banear</button></td>
                   </tr>
                 }
               </tbody>
@@ -56,7 +56,7 @@ import { TipoContenido } from '../modelos/modelos';
                   <tr>
                     <td>{{ c.contenido }}</td>
                     <td class="d-none d-md-table-cell">{{ foro.nombreAutor(c.autorId) }}</td>
-                    <td class="text-end"><button class="btn btn-sm btn-outline-danger" type="button" (click)="banear('COMENTARIO', c.id)"><i class="bi bi-slash-circle me-1"></i>Banear</button></td>
+                    <td class="text-end"><button class="btn btn-sm btn-outline-danger" type="button" [disabled]="procesando()" (click)="banear('COMENTARIO', c.id)"><i class="bi bi-slash-circle me-1"></i>Banear</button></td>
                   </tr>
                 }
               </tbody>
@@ -70,7 +70,7 @@ import { TipoContenido } from '../modelos/modelos';
                 <span class="badge text-bg-danger mb-2">Tema baneado</span>
                 <p class="fw-semibold mb-1">{{ t.titulo }}</p>
                 <p class="small text-suave">Autor: {{ foro.nombreAutor(t.autorId) }}</p>
-                <button class="btn btn-sm btn-outline-success" type="button" (click)="restaurar('TEMA', t.id)"><i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar</button>
+                <button class="btn btn-sm btn-outline-success" type="button" [disabled]="procesando()" (click)="restaurar('TEMA', t.id)"><i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar</button>
               </div></div>
             }
             @for (c of foro.comentariosBaneados(); track c.id) {
@@ -78,7 +78,7 @@ import { TipoContenido } from '../modelos/modelos';
                 <span class="badge text-bg-danger mb-2">Comentario baneado</span>
                 <p class="mb-1">{{ c.contenido }}</p>
                 <p class="small text-suave">Autor: {{ foro.nombreAutor(c.autorId) }}</p>
-                <button class="btn btn-sm btn-outline-success" type="button" (click)="restaurar('COMENTARIO', c.id)"><i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar</button>
+                <button class="btn btn-sm btn-outline-success" type="button" [disabled]="procesando()" (click)="restaurar('COMENTARIO', c.id)"><i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar</button>
               </div></div>
             }
           </div>
@@ -108,14 +108,21 @@ export class Moderacion {
   readonly foro = inject(ForoFacade);
   readonly pestana = signal<'temas' | 'comentarios' | 'baneado' | 'historial'>('temas');
   readonly mensaje = signal('');
+  /** true mientras moderacion-ms procesa (evita banear o restaurar dos veces) */
+  readonly procesando = signal(false);
   motivo = '';
 
   async banear(tipo: TipoContenido, id: number): Promise<void> {
+    if (this.procesando()) {
+      return;
+    }
     if (this.motivo.trim().length < 5) {
       this.mensaje.set('Escribe un motivo de al menos 5 caracteres antes de banear.');
       return;
     }
+    this.procesando.set(true);
     const r = await this.foro.banear(tipo, id, this.motivo);
+    this.procesando.set(false);
     this.mensaje.set(r.mensaje);
     if (r.ok) {
       this.motivo = '';
@@ -123,6 +130,12 @@ export class Moderacion {
   }
 
   async restaurar(tipo: TipoContenido, id: number): Promise<void> {
-    this.mensaje.set((await this.foro.restaurar(tipo, id)).mensaje);
+    if (this.procesando()) {
+      return;
+    }
+    this.procesando.set(true);
+    const r = await this.foro.restaurar(tipo, id);
+    this.procesando.set(false);
+    this.mensaje.set(r.mensaje);
   }
 }
